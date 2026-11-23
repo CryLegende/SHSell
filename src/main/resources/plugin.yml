@@ -3,9 +3,9 @@ version: '${project.version}'
 main: org.Cry_Legende.sHSell.SHSell
 api-version: '1.21'
 author: Cry_Legende
-description: /sell allpages et rachat des ventes récentes pour ShopGUIPlus.
+description: /sell allpages, rachat des ventes récentes et nombre de ventes (%shsell_ventes%) pour ShopGUIPlus.
 depend: [ShopGUIPlus]
-softdepend: [SHInventoryPages, SHLogs]
+softdepend: [SHInventoryPages, SHLogs, PlaceholderAPI]
 
 commands:
   rachat:

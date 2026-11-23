@@ -19,12 +19,14 @@
 
 Chaque rachat est écrit dans le fichier `rachats` de SHLogs (`plugins/SHLogs/SHSell/`).
 
+Chaque vente réussie et payée au shop (`/sell hand`, `/sell all`, `/sell allpages`, clic dans la boutique) est aussi comptée pour le joueur. Le total se lit avec `%shsell_ventes%`, par exemple pour une étape « vendre » d'un tutoriel.
+
 Utilisé sur : **Opale**.
 
 ## Dépendances
 
 - Obligatoire : `ShopGUIPlus` (1.113)
-- Optionnelles : `SHInventoryPages` (pages d'inventaire), `SHLogs` (journal des rachats, sinon console)
+- Optionnelles : `SHInventoryPages` (pages d'inventaire), `SHLogs` (journal des rachats, sinon console), `PlaceholderAPI` (placeholder `%shsell_ventes%`)
 
 `/sell allpages` passe par `ShopManager#handleItemSellAll` et les réglages `Settings` de ShopGUIPlus, qui ne font pas partie de son API publiée : ils sont résolus au démarrage, et seule cette commande est coupée (message dans la console) si une mise à jour de ShopGUIPlus les a changés. Les ventes de l'addon SellGUI ne sont pas relevées pour le rachat (il ne signale ses ventes qu'après coup).
 
@@ -36,6 +38,14 @@ Utilisé sur : **Opale**.
 | `/rachat` | `/buyback` | Menu de rachat des ventes récentes. | `shsell.buyback` |
 | `/rachat <joueur>` | `/buyback` | Menu de rachat d'un joueur, en lecture seule. | `shsell.admin.view` |
 | `/shsell reload` | | Recharge `config.yml` et `messages.yml` et relance la sauvegarde de `rachats.yml` avec le nouvel intervalle. Un fichier illisible annule le rechargement : l'ancienne configuration reste active et le fichier fautif est indiqué. | `shsell.admin.reload` |
+
+## Placeholders
+
+Disponibles seulement si `PlaceholderAPI` est présent.
+
+| Placeholder | Valeur |
+|---|---|
+| `%shsell_ventes%` | Nombre de ventes réussies du joueur au shop (0 s'il n'a encore rien vendu) |
 
 ## Permissions
 
@@ -57,7 +67,7 @@ plugins/SHSell/
 └── <a href="src/main/resources/messages.yml">messages.yml</a>
 </pre>
 
-Les ventes rachetables sont gardées dans `plugins/SHSell/rachats.yml`.
+Les ventes rachetables sont gardées dans `plugins/SHSell/rachats.yml`. Le nombre de ventes de chaque joueur est gardé dans `plugins/SHSell/ventes.yml`, écrit chaque minute et à l'arrêt.
 
 ## Compilation
 

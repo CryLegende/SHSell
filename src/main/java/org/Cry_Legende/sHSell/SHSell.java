@@ -57,6 +57,7 @@ public final class SHSell extends JavaPlugin implements Listener {
     private DecimalFormat amountFormat;
     private BukkitTask hookRetry;
     private BukkitTask saveTask;
+    private org.Cry_Legende.sHSell.stats.SalesCounter salesCounter;
 
     @Override
     public void onEnable() {
@@ -69,6 +70,13 @@ public final class SHSell extends JavaPlugin implements Listener {
         hookPages();
 
         getServer().getPluginManager().registerEvents(new SaleCapture(store), this);
+        salesCounter = new org.Cry_Legende.sHSell.stats.SalesCounter(this);
+        salesCounter.load();
+        getServer().getPluginManager().registerEvents(salesCounter, this);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(this, salesCounter::save, 20L * 60, 20L * 60);
+        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            new org.Cry_Legende.sHSell.stats.SellExpansion(this, salesCounter).register();
+        }
         getServer().getPluginManager().registerEvents(menus, this);
         getServer().getPluginManager().registerEvents(this, this);
         registerCommands();
@@ -95,6 +103,7 @@ public final class SHSell extends JavaPlugin implements Listener {
         if (sellHook != null) sellHook.uninstall();
         if (menus != null) menus.closeAll();
         if (store != null) store.save();
+        if (salesCounter != null) salesCounter.save();
     }
 
     /** Sauvegarde de rachats.yml à l'intervalle de buyback.save-seconds (relancée par un reload). */
