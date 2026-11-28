@@ -34,6 +34,11 @@ buyback-empty: "&7&l« &e&lSH &8&l» &7Vous n'avez &erien vendu &7récemment."
 buyback-empty-other: "&7&l« &e&lSH &8&l» &e%player% &7n'a rien vendu récemment."
 buyback-button-previous: "&a← Page précédente"
 buyback-button-next: "&aPage suivante →"
+buyback-button-back: "&c⤾ Retour &7(Clic)"
+buyback-button-back-lore:
+  - ""
+  - "&8&o(( &7&oCliquez pour revenir"
+  - "&7à la boutique &8&o))"
 buyback-info-name: "&eRachat"
 # %minutes% = durée pendant laquelle une vente reste rachetable
 buyback-info-lore:

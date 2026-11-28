@@ -32,7 +32,7 @@ import java.util.logging.Level;
  * Menu de rachat (/rachat) : les ventes récentes du joueur, de la plus récente à la plus ancienne. Clic : racheter une
  * pile au prix qu'elle a rapporté ; shift + clic : tout racheter. Les objets reviennent dans l'inventaire porté, puis
  * dans les autres pages d'inventaire (SHInventoryPages). Un membre du staff peut consulter le menu d'un joueur sans
- * rien y racheter.
+ * rien y racheter. Le bouton Retour (buyback.back-button) lance une commande, /shop par défaut.
  */
 public final class BuybackMenus implements Listener {
 
@@ -111,6 +111,28 @@ public final class BuybackMenus implements Listener {
         inv.setItem(SLOT_INFO, button(Material.BOOK, texts.raw("buyback-info-name"),
             texts.rawList(menu.readOnly ? "buyback-info-lore-other" : "buyback-info-lore",
                 "%minutes%", String.valueOf(plugin.getConfig().getInt("buyback.duration-minutes", 60)))));
+        int back = backSlot();
+        if (back >= 0) inv.setItem(back, button(backMaterial(), texts.raw("buyback-button-back"), texts.rawList("buyback-button-back-lore")));
+    }
+
+    /** Case du bouton Retour, ou -1 sans commande ou si la case n'est pas libre dans la dernière ligne. */
+    private int backSlot() {
+        if (backCommand().isEmpty()) return -1;
+        int slot = plugin.getConfig().getInt("buyback.back-button.slot");
+        if (slot <= SLOT_PREVIOUS || slot >= SLOT_NEXT || slot == SLOT_INFO) return -1;
+        return slot;
+    }
+
+    private String backCommand() {
+        String command = plugin.getConfig().getString("buyback.back-button.command");
+        if (command == null) return "";
+        command = command.trim();
+        return command.startsWith("/") ? command.substring(1) : command;
+    }
+
+    private Material backMaterial() {
+        Material material = Material.matchMaterial(String.valueOf(plugin.getConfig().getString("buyback.back-button.material")));
+        return material != null && material.isItem() && !material.isAir() ? material : Material.PAPER;
     }
 
     private ItemStack icon(Menu menu, BuybackEntry.Snapshot entry, long now) {
@@ -197,7 +219,10 @@ public final class BuybackMenus implements Listener {
         Long last = lastClick.put(viewer.getUniqueId(), now);
         if (last != null && now - last < CLICK_COOLDOWN_MS) return;
         int slot = event.getRawSlot();
-        if (slot == SLOT_PREVIOUS && menu.page > 0) {
+        if (slot == backSlot()) {
+            String command = backCommand();
+            Bukkit.getScheduler().runTask(plugin, () -> viewer.performCommand(command));
+        } else if (slot == SLOT_PREVIOUS && menu.page > 0) {
             open(viewer, menu.owner, menu.ownerName, menu.readOnly, menu.page - 1);
         } else if (slot == SLOT_NEXT && menu.page < menu.pageCount - 1) {
             open(viewer, menu.owner, menu.ownerName, menu.readOnly, menu.page + 1);

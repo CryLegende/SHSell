@@ -7,6 +7,7 @@
 #   /rachat          (alias /buyback) Menu des ventes récentes : chaque objet vendu au shop peut être racheté pendant
 #                    buyback.duration-minutes au prix qu'il a rapporté. Clic : une pile ; shift + clic : tout.
 #   /rachat <joueur> Menu de rachat d'un joueur, en lecture seule (staff).
+#                    Le bouton Retour du menu lance buyback.back-button.command (/shop par défaut).
 #   /shsell reload   Recharge config.yml et messages.yml, et relance la sauvegarde de rachats.yml avec le nouvel
 #                    intervalle. Un fichier illisible annule le rechargement : l'ancienne configuration reste active
 #                    et le fichier fautif est indiqué. rachats.yml n'est pas relu.
@@ -39,6 +40,13 @@ buyback:
   sound: "minecraft:entity.experience_orb.pickup"
   # Écriture de plugins/SHSell/rachats.yml quand il a changé (secondes)
   save-seconds: 30
+  # Bouton Retour du menu de rachat (textes : buyback-button-back* de messages.yml)
+  back-button:
+    # Commande lancée par le joueur, sans le / ; "" = pas de bouton
+    command: "shop"
+    # Case de la dernière ligne, de 46 à 52 sauf 49 (45 et 53 : pages, 49 : informations)
+    slot: 48
+    material: PAPER
 
 # Affichage des sommes : motif Java DecimalFormat et langue des séparateurs (en : 1,088.5 ; fr : 1 088,5)
 price-format: "#,##0.##"
