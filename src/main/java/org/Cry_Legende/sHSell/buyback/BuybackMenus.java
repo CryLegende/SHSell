@@ -7,7 +7,6 @@ import org.Cry_Legende.sHSell.util.ActionLog;
 import org.Cry_Legende.sHSell.util.Texts;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -221,10 +220,13 @@ public final class BuybackMenus implements Listener {
         int slot = event.getRawSlot();
         if (slot == backSlot()) {
             String command = backCommand();
+            plugin.playNavigation(viewer);
             Bukkit.getScheduler().runTask(plugin, () -> viewer.performCommand(command));
         } else if (slot == SLOT_PREVIOUS && menu.page > 0) {
+            plugin.playNavigation(viewer);
             open(viewer, menu.owner, menu.ownerName, menu.readOnly, menu.page - 1);
         } else if (slot == SLOT_NEXT && menu.page < menu.pageCount - 1) {
+            plugin.playNavigation(viewer);
             open(viewer, menu.owner, menu.ownerName, menu.readOnly, menu.page + 1);
         } else if (slot < PER_PAGE && slot < menu.shown.size() && !menu.readOnly && viewer.getUniqueId().equals(menu.owner)) {
             buy(viewer, menu, menu.shown.get(slot), event.isShiftClick());
@@ -247,15 +249,18 @@ public final class BuybackMenus implements Listener {
         // Inventaire porté d'un autre plugin (arène, parcours) : les objets disparaîtraient quand il le remettrait
         if (!plugin.pages().pagesOpen(player) || !plugin.canSellHere(player)) {
             texts.send(player, "buyback-unavailable-here");
+            plugin.playRefusal(player);
             return;
         }
         EconomyProvider economy = plugin.economy(shown.economy());
         if (economy == null) {
             texts.send(player, "buyback-economy-missing");
+            plugin.playRefusal(player);
             return;
         }
         if (freeSpace(player, shown.template()) < wanted) {
             texts.send(player, "buyback-no-space", "%quantity%", plugin.formatAmount(wanted));
+            plugin.playRefusal(player);
             return;
         }
         BuybackStore.Taken taken = store.take(player.getUniqueId(), shown.id(), wanted);
@@ -266,6 +271,7 @@ public final class BuybackMenus implements Listener {
         if (!economy.has(player, taken.cost())) {
             store.putBack(player.getUniqueId(), taken);
             texts.send(player, "buyback-no-money", "%price%", plugin.formatPrice(taken.economy(), taken.cost()));
+            plugin.playRefusal(player);
             return;
         }
         try {
@@ -274,6 +280,7 @@ public final class BuybackMenus implements Listener {
             store.putBack(player.getUniqueId(), taken);
             plugin.getLogger().log(Level.SEVERE, "Paiement du rachat de " + player.getName() + " refusé", e);
             texts.send(player, "buyback-error");
+            plugin.playRefusal(player);
             return;
         }
         ItemStack items = taken.template().clone();
@@ -286,6 +293,7 @@ public final class BuybackMenus implements Listener {
             store.putBack(player.getUniqueId(), taken);
             plugin.getLogger().log(Level.SEVERE, "Rachat de " + player.getName() + " non livré, remboursé", e);
             texts.send(player, "buyback-error");
+            plugin.playRefusal(player);
             return;
         }
         String itemName = Texts.plainName(taken.template());
@@ -295,8 +303,7 @@ public final class BuybackMenus implements Listener {
                 .replace("%amount%", String.valueOf(taken.count()))
                 .replace("%item%", itemName)
                 .replace("%price%", plugin.formatPrice(taken.economy(), taken.cost())));
-        Sound sound = plugin.buybackSound();
-        if (sound != null) player.playSound(player.getLocation(), sound, 1f, 1f);
+        plugin.playBuyback(player);
         texts.sendWithItem(player, "buyback-done", taken.template(), "%quantity%", plugin.formatAmount(taken.count()),
             "%price%", plugin.formatPrice(taken.economy(), taken.cost()));
         refresh(player, menu);

@@ -36,8 +36,24 @@ buyback:
     - BONE
     - STRING
   # Son joué à chaque rachat : nom (ENTITY_EXPERIENCE_ORB_PICKUP) ou clé (minecraft:entity.experience_orb.pickup) ;
-  # "" = aucun son
+  # "" ou none = aucun son
   sound: "minecraft:entity.experience_orb.pickup"
+  # Volume du son de rachat
+  sound-volume: 0.35
+  # Hauteur du son de rachat
+  sound-pitch: 1.2
+  # Son des boutons page précédente, page suivante et retour du menu de rachat
+  navigation-sound: "ITEM_BOOK_PAGE_TURN"
+  # Volume du son de navigation
+  navigation-sound-volume: 0.8
+  # Hauteur du son de navigation
+  navigation-sound-pitch: 1.0
+  # Son d'un rachat refusé : pas assez d'argent, pas de place, indisponible ici
+  refusal-sound: "ENTITY_VILLAGER_NO"
+  # Volume du son de refus
+  refusal-sound-volume: 0.6
+  # Hauteur du son de refus
+  refusal-sound-pitch: 1.0
   # Écriture de plugins/SHSell/rachats.yml quand il a changé (secondes)
   save-seconds: 30
   # Bouton Retour du menu de rachat (textes : buyback-button-back* de messages.yml)

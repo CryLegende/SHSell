@@ -52,7 +52,9 @@ public final class SHSell extends JavaPlugin implements Listener {
     private SellCommandHook sellHook;
     private ShopBridge shopBridge;
     private PagesLink pages = PagesLink.NONE;
-    private Sound buybackSound;
+    private Tone buybackTone = Tone.NONE;
+    private Tone navigationTone = Tone.NONE;
+    private Tone refusalTone = Tone.NONE;
     private DecimalFormat priceFormat;
     private DecimalFormat amountFormat;
     private BukkitTask hookRetry;
@@ -115,7 +117,9 @@ public final class SHSell extends JavaPlugin implements Listener {
 
     private void loadSettings() {
         store.reloadSettings();
-        buybackSound = sound(getConfig().getString("buyback.sound", "minecraft:entity.experience_orb.pickup"));
+        buybackTone = tone("buyback.sound", "ENTITY_EXPERIENCE_ORB_PICKUP", 0.35, 1.2);
+        navigationTone = tone("buyback.navigation-sound", "ITEM_BOOK_PAGE_TURN", 0.8, 1.0);
+        refusalTone = tone("buyback.refusal-sound", "ENTITY_VILLAGER_NO", 0.6, 1.0);
         DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(Locale.forLanguageTag(getConfig().getString("number-locale", "en")));
         priceFormat = new DecimalFormat(getConfig().getString("price-format", "#,##0.##"), symbols);
         amountFormat = new DecimalFormat("#,##0", symbols);
@@ -261,8 +265,19 @@ public final class SHSell extends JavaPlugin implements Listener {
         return pages;
     }
 
-    public Sound buybackSound() {
-        return buybackSound;
+    /** Son d'un rachat réussi. */
+    public void playBuyback(Player player) {
+        buybackTone.play(player);
+    }
+
+    /** Son des boutons page précédente, page suivante et retour du menu de rachat. */
+    public void playNavigation(Player player) {
+        navigationTone.play(player);
+    }
+
+    /** Son d'un rachat refusé. */
+    public void playRefusal(Player player) {
+        refusalTone.play(player);
     }
 
     /** Faux dans un monde ou un mode de jeu où ShopGUIPlus ferme ses boutiques. */
@@ -283,6 +298,28 @@ public final class SHSell extends JavaPlugin implements Listener {
 
     public String formatAmount(long value) {
         return amountFormat.format(value);
+    }
+
+    /** Un son de config.yml : la clé, puis « clé-volume » et « clé-pitch ». Vide ou none : pas de son. */
+    private Tone tone(String path, String defaultSound, double defaultVolume, double defaultPitch) {
+        String raw = getConfig().getString(path, defaultSound);
+        if (raw == null || raw.isBlank() || raw.trim().equalsIgnoreCase("none")) return Tone.NONE;
+        Sound sound = sound(raw);
+        if (sound == null) {
+            getLogger().warning("Son inconnu dans config.yml (" + path + ") : " + raw);
+            return Tone.NONE;
+        }
+        return new Tone(sound, (float) getConfig().getDouble(path + "-volume", defaultVolume),
+            (float) getConfig().getDouble(path + "-pitch", defaultPitch));
+    }
+
+    /** Son, volume et hauteur d'un son de config.yml. */
+    private record Tone(Sound sound, float volume, float pitch) {
+        static final Tone NONE = new Tone(null, 0f, 1f);
+
+        void play(Player player) {
+            if (sound != null) player.playSound(player.getLocation(), sound, volume, pitch);
+        }
     }
 
     /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup) ; "" = aucun. */
