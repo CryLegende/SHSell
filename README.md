@@ -4,7 +4,7 @@
 
 # SHSell
 
-*/sell allpages et rachat des ventes récentes pour ShopGUIPlus.*
+*/sell allpages, rachat des ventes récentes et nombre de ventes (%shsell_ventes%) pour ShopGUIPlus.*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,6 +14,8 @@
 
 ## Présentation
 
+/sell allpages, rachat des ventes récentes et nombre de ventes (%shsell_ventes%) pour ShopGUIPlus.
+
 - **`/sell allpages`** : vend l'inventaire porté puis chacune des autres pages d'inventaire de SHInventoryPages, exactement comme `/sell all` (mêmes prix et multiplicateurs, événements de transaction, `shop.log`, objets gratuits exclus, mondes et modes de jeu interdits respectés). Chaque page est posée le temps d'un tick comme inventaire porté puis remise à sa place ; une copie de toutes les pages est gardée dans l'historique de SHInventoryPages juste avant. Un seul message résume la vente. La sous-commande se branche devant l'exécuteur de `/sell` de ShopGUIPlus : alias de `commands.yml` compris, et `allpages` est proposé à la complétion.
 - **Rachat** (`/rachat`) : chaque objet vendu au shop (`/sell hand`, `/sell all`, `/sell allpages`, clic dans la boutique) reste rachetable pendant `buyback.duration-minutes` au prix qu'il a rapporté. Ce sont les objets exacts qui sont gardés (nom, enchantements, usure), relevés dans l'inventaire avant et après chaque vente. Une vente de masse ne remplit pas le menu : les ventes du même objet s'additionnent dans une seule entrée, le butin de ferme listé dans `buyback.ignored` n'est pas gardé, et au-delà de `buyback.max-entries` entrées la moins chère part. Clic : une pile ; shift + clic : tout. Les objets rachetés vont dans l'inventaire porté puis dans les autres pages. Un bouton Retour lance `buyback.back-button.command` (`/shop` par défaut, vide = pas de bouton).
 
@@ -22,6 +24,14 @@ Chaque rachat est écrit dans le fichier `rachats` de SHLogs (`plugins/SHLogs/SH
 Chaque vente réussie et payée au shop (`/sell hand`, `/sell all`, `/sell allpages`, clic dans la boutique) est aussi comptée pour le joueur. Le total se lit avec `%shsell_ventes%`, par exemple pour une étape « vendre » d'un tutoriel.
 
 Utilisé sur : **Opale**.
+
+## Placeholders
+
+Disponibles seulement si `PlaceholderAPI` est présent.
+
+| Placeholder | Valeur |
+|---|---|
+| `%shsell_ventes%` | Nombre de ventes réussies du joueur au shop (0 s'il n'a encore rien vendu) |
 
 ## Dépendances
 
@@ -34,18 +44,10 @@ Utilisé sur : **Opale**.
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/sell allpages` | | Vend l'inventaire porté et toutes les pages d'inventaire. | `shsell.allpages` et `shopguiplus.sell.all` |
+| `/sell allpages` | — | Vend l'inventaire porté et toutes les pages d'inventaire. | `shsell.allpages` et `shopguiplus.sell.all` |
 | `/rachat` | `/buyback` | Menu de rachat des ventes récentes. | `shsell.buyback` |
 | `/rachat <joueur>` | `/buyback` | Menu de rachat d'un joueur, en lecture seule. | `shsell.admin.view` |
-| `/shsell reload` | | Recharge `config.yml` et `messages.yml` et relance la sauvegarde de `rachats.yml` avec le nouvel intervalle. Un fichier illisible annule le rechargement : l'ancienne configuration reste active et le fichier fautif est indiqué. | `shsell.admin.reload` |
-
-## Placeholders
-
-Disponibles seulement si `PlaceholderAPI` est présent.
-
-| Placeholder | Valeur |
-|---|---|
-| `%shsell_ventes%` | Nombre de ventes réussies du joueur au shop (0 s'il n'a encore rien vendu) |
+| `/shsell reload` | — | Recharge `config.yml` et `messages.yml` et relance la sauvegarde de `rachats.yml` avec le nouvel intervalle. Un fichier illisible annule le rechargement : l'ancienne configuration reste active et le fichier fautif est indiqué. | `shsell.admin.reload` |
 
 ## Permissions
 
