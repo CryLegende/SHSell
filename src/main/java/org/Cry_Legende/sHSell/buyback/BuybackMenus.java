@@ -4,6 +4,7 @@ import net.brcdev.shopgui.provider.economy.EconomyProvider;
 import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHSell.SHSell;
 import org.Cry_Legende.sHSell.util.ActionLog;
+import org.Cry_Legende.sHSell.util.NomsJeu;
 import org.Cry_Legende.sHSell.util.Texts;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -36,19 +37,47 @@ import java.util.logging.Level;
 public final class BuybackMenus implements Listener {
 
     private static final int PER_PAGE = 45;
-    private static final int SLOT_PREVIOUS = 45;
-    private static final int SLOT_INFO = 49;
-    private static final int SLOT_NEXT = 53;
+    /** Dernière ligne du menu, celle des boutons. */
+    private static final int FIRST_BUTTON_SLOT = 45;
+    private static final int LAST_BUTTON_SLOT = 53;
 
     private static final long CLICK_COOLDOWN_MS = 250L;
 
     private final SHSell plugin;
     private final BuybackStore store;
     private final Map<UUID, Long> lastClick = new ConcurrentHashMap<>();
+    private volatile Layout layout;
+
+    /** Cases et objets des boutons de la dernière ligne (config.yml : buyback.*-button). */
+    private record Layout(int previous, Material previousMaterial, int next, Material nextMaterial, int info,
+                          Material infoMaterial, Material backMaterial) {
+    }
 
     public BuybackMenus(SHSell plugin, BuybackStore store) {
         this.plugin = plugin;
         this.store = store;
+        reloadSettings();
+    }
+
+    /** Relit les boutons du menu dans config.yml (démarrage et /shsell reload). */
+    public void reloadSettings() {
+        layout = new Layout(
+            buttonSlot("buyback.previous-button.slot", 45), material("buyback.previous-button.material", Material.ARROW),
+            buttonSlot("buyback.next-button.slot", 53), material("buyback.next-button.material", Material.ARROW),
+            buttonSlot("buyback.info-button.slot", 49), material("buyback.info-button.material", Material.BOOK),
+            material("buyback.back-button.material", Material.PAPER));
+    }
+
+    /** Case d'un bouton dans la dernière ligne ; hors de cette ligne, celle par défaut. */
+    private int buttonSlot(String path, int fallback) {
+        int slot = plugin.getConfig().getInt(path, fallback);
+        return slot >= FIRST_BUTTON_SLOT && slot <= LAST_BUTTON_SLOT ? slot : fallback;
+    }
+
+    /** Objet d'un bouton ; inconnu (signalé dans la console) ou pas un objet : celui par défaut. */
+    private Material material(String path, Material fallback) {
+        Material material = NomsJeu.materiau(plugin.getConfig().getString(path), plugin.getLogger(), "config.yml (" + path + ")");
+        return material != null && material.isItem() && !material.isAir() ? material : fallback;
     }
 
     /** Menu ouvert : ventes de {@code owner}, page {@code page}, affichées à son propriétaire ou au staff. */
@@ -105,20 +134,23 @@ public final class BuybackMenus implements Listener {
         for (int slot = 0; slot < PER_PAGE; slot++) {
             inv.setItem(slot, slot < menu.shown.size() ? icon(menu, menu.shown.get(slot), now) : null);
         }
-        inv.setItem(SLOT_PREVIOUS, menu.page > 0 ? button(Material.ARROW, texts.raw("buyback-button-previous"), List.of()) : null);
-        inv.setItem(SLOT_NEXT, menu.page < menu.pageCount - 1 ? button(Material.ARROW, texts.raw("buyback-button-next"), List.of()) : null);
-        inv.setItem(SLOT_INFO, button(Material.BOOK, texts.raw("buyback-info-name"),
+        Layout layout = this.layout;
+        inv.setItem(layout.previous(), menu.page > 0 ? button(layout.previousMaterial(), texts.raw("buyback-button-previous"), List.of()) : null);
+        inv.setItem(layout.next(), menu.page < menu.pageCount - 1 ? button(layout.nextMaterial(), texts.raw("buyback-button-next"), List.of()) : null);
+        inv.setItem(layout.info(), button(layout.infoMaterial(), texts.raw("buyback-info-name"),
             texts.rawList(menu.readOnly ? "buyback-info-lore-other" : "buyback-info-lore",
                 "%minutes%", String.valueOf(plugin.getConfig().getInt("buyback.duration-minutes", 60)))));
         int back = backSlot();
-        if (back >= 0) inv.setItem(back, button(backMaterial(), texts.raw("buyback-button-back"), texts.rawList("buyback-button-back-lore")));
+        if (back >= 0) inv.setItem(back, button(layout.backMaterial(), texts.raw("buyback-button-back"), texts.rawList("buyback-button-back-lore")));
     }
 
     /** Case du bouton Retour, ou -1 sans commande ou si la case n'est pas libre dans la dernière ligne. */
     private int backSlot() {
         if (backCommand().isEmpty()) return -1;
         int slot = plugin.getConfig().getInt("buyback.back-button.slot");
-        if (slot <= SLOT_PREVIOUS || slot >= SLOT_NEXT || slot == SLOT_INFO) return -1;
+        Layout layout = this.layout;
+        if (slot < FIRST_BUTTON_SLOT || slot > LAST_BUTTON_SLOT
+            || slot == layout.previous() || slot == layout.next() || slot == layout.info()) return -1;
         return slot;
     }
 
@@ -127,11 +159,6 @@ public final class BuybackMenus implements Listener {
         if (command == null) return "";
         command = command.trim();
         return command.startsWith("/") ? command.substring(1) : command;
-    }
-
-    private Material backMaterial() {
-        Material material = Material.matchMaterial(String.valueOf(plugin.getConfig().getString("buyback.back-button.material")));
-        return material != null && material.isItem() && !material.isAir() ? material : Material.PAPER;
     }
 
     private ItemStack icon(Menu menu, BuybackEntry.Snapshot entry, long now) {
@@ -218,14 +245,15 @@ public final class BuybackMenus implements Listener {
         Long last = lastClick.put(viewer.getUniqueId(), now);
         if (last != null && now - last < CLICK_COOLDOWN_MS) return;
         int slot = event.getRawSlot();
+        Layout layout = this.layout;
         if (slot == backSlot()) {
             String command = backCommand();
             plugin.playNavigation(viewer);
             Bukkit.getScheduler().runTask(plugin, () -> viewer.performCommand(command));
-        } else if (slot == SLOT_PREVIOUS && menu.page > 0) {
+        } else if (slot == layout.previous() && menu.page > 0) {
             plugin.playNavigation(viewer);
             open(viewer, menu.owner, menu.ownerName, menu.readOnly, menu.page - 1);
-        } else if (slot == SLOT_NEXT && menu.page < menu.pageCount - 1) {
+        } else if (slot == layout.next() && menu.page < menu.pageCount - 1) {
             plugin.playNavigation(viewer);
             open(viewer, menu.owner, menu.ownerName, menu.readOnly, menu.page + 1);
         } else if (slot < PER_PAGE && slot < menu.shown.size() && !menu.readOnly && viewer.getUniqueId().equals(menu.owner)) {

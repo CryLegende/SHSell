@@ -56,11 +56,25 @@ buyback:
   refusal-sound-pitch: 1.0
   # Écriture de plugins/SHSell/rachats.yml quand il a changé (secondes)
   save-seconds: 30
+  # Boutons de la dernière ligne du menu de rachat : case (45 à 53, les cases 0 à 44 montrent les ventes) et objet.
+  # Textes : buyback-button-previous, buyback-button-next et buyback-info-* de messages.yml
+  # Page précédente
+  previous-button:
+    slot: 45
+    material: ARROW
+  # Page suivante
+  next-button:
+    slot: 53
+    material: ARROW
+  # Informations sur le rachat
+  info-button:
+    slot: 49
+    material: BOOK
   # Bouton Retour du menu de rachat (textes : buyback-button-back* de messages.yml)
   back-button:
     # Commande lancée par le joueur, sans le / ; "" = pas de bouton
     command: "shop"
-    # Case de la dernière ligne, de 46 à 52 sauf 49 (45 et 53 : pages, 49 : informations)
+    # Case de la dernière ligne (45 à 53) que n'occupe aucun autre bouton
     slot: 48
     material: PAPER
 

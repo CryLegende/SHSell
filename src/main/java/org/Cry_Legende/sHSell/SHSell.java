@@ -12,15 +12,15 @@ import org.Cry_Legende.sHSell.shop.SellAllPages;
 import org.Cry_Legende.sHSell.shop.SellCommandHook;
 import org.Cry_Legende.sHSell.shop.ShopBridge;
 import org.Cry_Legende.sHSell.util.ConfigFiles;
+import org.Cry_Legende.sHSell.util.NomsJeu;
 import org.Cry_Legende.sHSell.util.Texts;
 import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -46,6 +46,8 @@ public final class SHSell extends JavaPlugin implements Listener {
     private static final String VIEW_PERMISSION = "shsell.admin.view";
 
     private final Texts texts = new Texts(this);
+    // config.yml tel que lu au démarrage ou au dernier reload réussi (options nouvelles du jar ajoutées au fichier)
+    private volatile FileConfiguration config;
     private BuybackStore store;
     private BuybackMenus menus;
     private SellAllPages sellAllPages;
@@ -63,7 +65,13 @@ public final class SHSell extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
+        // Un fichier illisible n'empêche pas le démarrage : les valeurs du jar servent jusqu'au prochain reload
+        try {
+            config = ConfigFiles.read(this, "config.yml");
+        } catch (ConfigFiles.ReadError e) {
+            getLogger().severe(e.file() + " illisible, valeurs du jar utilisées : " + e.detail());
+            config = ConfigFiles.bundled(this, "config.yml");
+        }
         texts.load();
         store = new BuybackStore(this);
         loadSettings();
@@ -120,6 +128,7 @@ public final class SHSell extends JavaPlugin implements Listener {
         buybackTone = tone("buyback.sound", "ENTITY_EXPERIENCE_ORB_PICKUP", 0.35, 1.2);
         navigationTone = tone("buyback.navigation-sound", "ITEM_BOOK_PAGE_TURN", 0.8, 1.0);
         refusalTone = tone("buyback.refusal-sound", "ENTITY_VILLAGER_NO", 0.6, 1.0);
+        if (menus != null) menus.reloadSettings();
         DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(Locale.forLanguageTag(getConfig().getString("number-locale", "en")));
         priceFormat = new DecimalFormat(getConfig().getString("price-format", "#,##0.##"), symbols);
         amountFormat = new DecimalFormat("#,##0", symbols);
@@ -237,16 +246,17 @@ public final class SHSell extends JavaPlugin implements Listener {
      * l'ancienne configuration reste active. rachats.yml n'est pas relu.
      */
     private void reloadFiles(CommandSender sender) {
+        YamlConfiguration loadedConfig;
         YamlConfiguration loadedMessages;
         try {
-            ConfigFiles.read(this, "config.yml");
+            loadedConfig = ConfigFiles.read(this, "config.yml");
             loadedMessages = ConfigFiles.read(this, "messages.yml");
         } catch (ConfigFiles.ReadError e) {
             getLogger().severe("Reload annulé, " + e.file() + " illisible : " + e.detail());
             texts.send(sender, "reload-error", "%file%", e.file(), "%error%", e.detail());
             return;
         }
-        reloadConfig();
+        config = loadedConfig;
         texts.apply(loadedMessages);
         loadSettings();
         scheduleSave();
@@ -256,6 +266,13 @@ public final class SHSell extends JavaPlugin implements Listener {
     // =========================================================================
     //  OUTILS COMMUNS
     // =========================================================================
+
+    /** config.yml tel que lu au démarrage ou au dernier /shsell reload réussi. */
+    @Override
+    public @NotNull FileConfiguration getConfig() {
+        FileConfiguration loaded = config;
+        return loaded != null ? loaded : super.getConfig();
+    }
 
     public Texts texts() {
         return texts;
@@ -324,16 +341,7 @@ public final class SHSell extends JavaPlugin implements Listener {
 
     /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup) ; "" = aucun. */
     private static Sound sound(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return key == null ? null : Registry.SOUND_EVENT.get(key);
-        }
-        try {
-            return (Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return null;
-        }
+        // Sans journal : tone() signale lui-même un son inconnu, avec l'option en cause
+        return NomsJeu.son(raw, null, null);
     }
 }
