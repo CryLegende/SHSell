@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHSell.pages;
 
 import org.Cry_Legende.sHInventoryPages.api.ISHInventoryPagesAPI;
+import org.Cry_Legende.sHSell.Dons;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -49,9 +50,9 @@ public final class ShInventoryPagesLink implements PagesLink {
     public void give(Player player, ItemStack item) {
         ISHInventoryPagesAPI api = api();
         if (api == null) {
-            player.getInventory().addItem(item).values().forEach(rest -> player.getWorld().dropItemNaturally(player.getLocation(), rest));
+            Dons.donner(player, item);
             return;
         }
-        api.addItems(player, item).values().forEach(rest -> player.getWorld().dropItemNaturally(player.getLocation(), rest));
+        api.addItems(player, item).values().forEach(rest -> Dons.poser(player, rest));
     }
 }

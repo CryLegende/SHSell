@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHSell.pages;
 
+import org.Cry_Legende.sHSell.Dons;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -25,7 +26,7 @@ public interface PagesLink {
 
         @Override
         public void give(Player player, ItemStack item) {
-            player.getInventory().addItem(item).values().forEach(rest -> player.getWorld().dropItemNaturally(player.getLocation(), rest));
+            Dons.donner(player, item);
         }
 
         @Override
@@ -40,7 +41,7 @@ public interface PagesLink {
     /** Place pour {@code item} dans l'inventaire porté et les autres pages, ou -1 sans SHInventoryPages. */
     int freeSpace(Player player, ItemStack item);
 
-    /** Donne en utilisant l'inventaire porté puis les autres pages ; un reste éventuel tombe aux pieds du joueur. */
+    /** Donne en utilisant l'inventaire porté puis les autres pages ; un reste éventuel est posé sur le joueur (voir {@link Dons}). */
     void give(Player player, ItemStack item);
 
     /** Faux quand l'inventaire porté appartient à un autre plugin (parcours, arène, monde interdit). */
